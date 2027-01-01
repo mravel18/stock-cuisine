@@ -1,7 +1,7 @@
 'use strict';
 // Permet d'ouvrir l'appli sans réseau. En ligne, la version publiée est toujours préférée.
-const CACHE = 'stock-cuisine-v4';
-const PAGES = ['./', 'index.html', 'style.css', 'ingredients.js', 'config.js', 'sync.js', 'notifications.js', 'recettes.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'stock-cuisine-v5';
+const PAGES = ['./', 'index.html', 'style.css', 'ingredients.js', 'config.js', 'sync.js', 'notifications.js', 'recettes.js', 'foyer-ui.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const CDN = 'https://cdn.jsdelivr.net/npm/zxing-wasm@';
 
 self.addEventListener('install', e => {

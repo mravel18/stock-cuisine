@@ -148,21 +148,11 @@ function remplacerPartage(tout) {
   afficher();
 }
 
-function afficherFoyer() {
-  $('foyer-aconfigurer').hidden = Foyer.configure;
-  $('form-foyer').hidden = !Foyer.configure || Foyer.lie && !/mot de passe/.test(Foyer.detail);
-  $('foyer-lie').hidden = !Foyer.lie;
-  if (!$('foyer-email').value) $('foyer-email').value = Foyer.email;
-  const n = Foyer.nbAttente();
-  const reste = n ? ` ${n} changement${n > 1 ? 's' : ''} en attente d'envoi.` : '';
-  $('foyer-etat').textContent = ({
-    ok: 'À jour avec les autres téléphones.', envoi: 'Envoi des changements…', connexion: 'Connexion…',
-    'hors-ligne': 'Hors ligne. La synchronisation reprendra toute seule.' + reste, refus: Foyer.detail + reste
-  })[Foyer.etat] || '';
-  const souci = Foyer.lie && (Foyer.etat === 'refus' || Foyer.etat === 'hors-ligne' && n);
-  $('foyer-alerte').hidden = !souci;
-  $('foyer-alerte').textContent = souci ? $('foyer-etat').textContent : '';
-  Notifs.afficher();
+// Retire du téléphone les données partagées (changement de compte, déconnexion).
+function viderPartage() {
+  donnees = { ...vide(), reglages: donnees.reglages };
+  enregistrer();
+  afficher();
 }
 
 let minuterieToast;
@@ -538,13 +528,15 @@ async function exporterSauvegarde() {
   }
 }
 
-let aImporter = null;
 async function lireImport(fichier) {
-  try { aImporter = nettoyer(JSON.parse(await fichier.text())); }
+  let contenu;
+  try { contenu = nettoyer(JSON.parse(await fichier.text())); }
   catch { toast('Ce fichier n\'est pas une sauvegarde de Stock cuisine.'); return; }
   const s = (x, mot) => `${x} ${mot}${x > 1 ? 's' : ''}`, n = d => `${s(d.stock.length, 'produit')}, ${s(d.recettes.length, 'recette')}`;
-  $('import-texte').textContent = `La sauvegarde contient : ${n(aImporter)}. Elle remplacera ${Foyer.lie ? 'les données communes, sur tous les téléphones' : 'vos données actuelles'} (${n(donnees)}).`;
-  $('dlg-import').showModal();
+  const cible = Foyer.membres().length > 1 ? 'les données du foyer, pour tous ses membres' : 'vos données actuelles';
+  if (!await confirmer('Remplacer vos données ?', `La sauvegarde contient : ${n(contenu)}. Elle remplacera ${cible} (${n(donnees)}).`, 'Remplacer')) return;
+  modifier('Sauvegarde importée.', () => { donnees = contenu; });
+  montrerVue('stock');
 }
 
 const icsTexte = s => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
@@ -589,6 +581,7 @@ $('nav-scan').onclick = () => ouvrirScan();
 $('btn-manuel').onclick = () => ouvrirProduit();
 $('recherche').oninput = afficher;
 brancherRecettes();
+brancherFoyer();
 
 $('scan-fermer').onclick = fermerScan;
 $('dlg-scan').oncancel = e => { e.preventDefault(); fermerScan(); };
@@ -630,28 +623,6 @@ $('btn-ics').onclick = exporterICS;
 $('btn-export').onclick = exporterSauvegarde;
 $('btn-import').onclick = () => $('fichier-import').click();
 $('fichier-import').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) lireImport(f); };
-$('import-non').onclick = () => $('dlg-import').close();
-$('import-ok').onclick = () => {
-  $('dlg-import').close();
-  modifier('Sauvegarde importée.', () => { donnees = aImporter; });
-  montrerVue('stock');
-};
-
-$('form-foyer').onsubmit = async e => {
-  e.preventDefault();
-  const bouton = $('foyer-relier');
-  $('foyer-erreur').hidden = true;
-  bouton.disabled = true; bouton.textContent = 'Connexion…';
-  try {
-    await Foyer.connecter($('foyer-email').value.trim(), $('foyer-passe').value);
-    $('foyer-passe').value = '';
-  } catch (err) {
-    $('foyer-erreur').textContent = err instanceof TypeError ? 'Pas de connexion internet.' : err.message;
-    $('foyer-erreur').hidden = false;
-  } finally { bouton.disabled = false; bouton.textContent = 'Relier ce téléphone'; }
-};
-$('foyer-delier').onclick = () => { Notifs.desactiver(); Foyer.deconnecter(); toast('Téléphone délié. Son stock actuel reste affiché.'); };
-
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if ($('dlg-scan').open) fermerScan(); } // libère la caméra
   else afficher(); // le nombre de jours a pu changer

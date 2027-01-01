@@ -8,7 +8,7 @@ const Notifs = (() => {
   const memoriser = () => { try { localStorage.setItem(CLE_APPAREIL, JSON.stringify(appareil)); } catch { /* sans gravité */ } };
 
   const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  const clePublique = () => Foyer.lire('cles', 'push');
+  const clePublique = () => Foyer.clePush;
   const b64 = tampon => btoa(String.fromCharCode(...new Uint8Array(tampon))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const deB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
@@ -22,9 +22,9 @@ const Notifs = (() => {
 
   // Écrit (ou corrige) l'inscription dans la base si elle a changé.
   function inscrire() {
-    if (!appareil.actif || !abonnement) return;
+    if (!appareil.actif || !abonnement || Foyer.etat !== 'ok') return;
     const j = abonnement.toJSON();
-    const fiche = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, seuil: donnees.reglages.seuil };
+    const fiche = { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, uid: Foyer.uid, seuil: donnees.reglages.seuil };
     const connue = Foyer.lire('abonnes', appareil.id);
     if (!connue || stable(connue) !== stable(fiche)) Foyer.noter({ ['abonnes/' + appareil.id]: fiche });
   }
@@ -66,15 +66,16 @@ const Notifs = (() => {
     $('notif-etat').textContent = erreurNotif
       || (!possible ? 'Ouvrez l\'appli depuis son icône sur l\'écran d\'accueil. Il faut iOS 16.4 ou plus récent.'
         : refuse ? 'Notifications refusées. Autorisez-les dans Réglages > Notifications > Stock.'
-          : !Foyer.lie ? 'Reliez d\'abord ce téléphone au stock commun.'
+          : !Foyer.lie ? 'Connectez-vous d\'abord à un compte, ci-dessus.'
             : appareil.actif ? 'Activées sur ce téléphone.'
-              : !pret ? (Foyer.etat === 'ok' ? 'Lancez d\'abord la fonction « demarrer » du script Google.' : 'En attente de connexion…')
+              : !pret ? (Foyer.etat === 'ok' ? 'Les notifications ne sont pas encore disponibles.' : 'En attente de connexion…')
                 : 'Désactivées sur ce téléphone.');
     $('btn-notif').textContent = occupe ? 'Activation…' : appareil.actif ? 'Désactiver les notifications' : 'Activer les notifications';
     $('btn-notif').disabled = occupe;
     $('btn-notif').hidden = !appareil.actif && (!possible || refuse || !pret);
     if (appareil.actif && !verifie && Foyer.etat === 'ok' && pret && possible && Notification.permission === 'granted') verifier();
+    else inscrire(); // après un changement de foyer ou de délai
   }
 
-  return { afficher, basculer, desactiver, inscrire };
+  return { afficher, basculer, desactiver, inscrire, get id() { return appareil.id; } };
 })();

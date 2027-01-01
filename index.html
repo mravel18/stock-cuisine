@@ -59,21 +59,51 @@
   </section>
 
   <section class="bloc">
-    <h2>Stock commun</h2>
-    <p id="foyer-aconfigurer">Pour partager le stock entre deux téléphones, complétez d'abord le fichier config.js sur GitHub.</p>
-    <div id="foyer-lie" class="pile" hidden>
-      <p id="foyer-etat" role="status"></p>
-      <button type="button" class="btn" id="foyer-delier">Délier ce téléphone</button>
+    <h2>Compte et partage</h2>
+    <p id="foyer-aconfigurer">Le partage n'est pas configuré sur ce site.</p>
+
+    <div id="bloc-connexion" class="pile" hidden>
+      <p id="compte-intro">Sans compte, vos données restent sur ce téléphone. Un compte les sauvegarde en ligne, permet de les partager avec vos proches et d'être prévenu avant une DLC. Ce que vous avez déjà saisi est conservé.</p>
+      <form id="form-compte" class="pile">
+        <div class="groupe" id="groupe-prenom"><label for="compte-prenom">Prénom</label>
+          <input id="compte-prenom" class="champ" autocomplete="given-name" maxlength="40"></div>
+        <div class="groupe"><label for="compte-email">Adresse e-mail</label>
+          <input id="compte-email" class="champ" type="email" autocomplete="username" autocapitalize="none" required></div>
+        <div class="groupe"><label for="compte-passe">Mot de passe</label>
+          <input id="compte-passe" class="champ" type="password" required></div>
+        <p class="erreur" id="compte-erreur" role="alert" hidden></p>
+        <button class="btn principal" id="compte-valider">Créer mon compte</button>
+        <button type="button" class="btn" id="compte-autre">J'ai déjà un compte</button>
+        <button type="button" class="btn-texte" id="compte-oublie" hidden>Mot de passe oublié</button>
+      </form>
+      <p class="discret">Les données d'un compte sont enregistrées chez Firebase (Google). Seuls les membres du foyer les voient dans l'appli ; la personne qui gère l'appli peut techniquement y accéder.</p>
     </div>
-    <form id="form-foyer" class="pile" hidden>
-      <p>Connectez-vous avec un compte créé dans Firebase. Les produits déjà saisis ici rejoindront le stock commun.</p>
-      <div class="groupe"><label for="foyer-email">Adresse e-mail</label>
-        <input id="foyer-email" class="champ" type="email" autocomplete="username" autocapitalize="none" required></div>
-      <div class="groupe"><label for="foyer-passe">Mot de passe</label>
-        <input id="foyer-passe" class="champ" type="password" autocomplete="current-password" required></div>
+
+    <div id="bloc-foyer" class="pile" hidden>
+      <p id="foyer-etat" role="status"></p>
+      <p id="foyer-compte" class="discret"></p>
       <p class="erreur" id="foyer-erreur" role="alert" hidden></p>
-      <button class="btn principal" id="foyer-relier">Relier ce téléphone</button>
-    </form>
+      <div id="bloc-membres" class="pile">
+        <h3>Votre foyer</h3>
+        <ul id="membres" class="membres"></ul>
+        <p class="discret" id="foyer-seul">Vous êtes seul dans ce foyer. Invitez vos proches pour partager le stock et les recettes.</p>
+        <button type="button" class="btn" id="btn-inviter">Inviter quelqu'un</button>
+        <div id="invitation" class="invitation" hidden>
+          <p>Code à transmettre, valable deux jours et une seule fois :</p>
+          <output id="invitation-code"></output>
+          <button type="button" class="btn principal" id="invitation-partager">Envoyer l'invitation</button>
+        </div>
+      </div>
+      <form id="form-rejoindre" class="pile">
+        <div class="groupe"><label for="code-invitation">Rejoindre un foyer</label>
+          <input id="code-invitation" class="champ" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="Code reçu"></div>
+        <button class="btn" id="btn-rejoindre">Rejoindre</button>
+      </form>
+      <button type="button" class="btn" id="btn-quitter" hidden>Quitter ce foyer</button>
+      <button type="button" class="btn" id="btn-deconnexion">Se déconnecter</button>
+      <button type="button" class="btn danger" id="btn-supprimer-compte">Supprimer mon compte</button>
+      <p id="foyer-id" class="discret"></p>
+    </div>
   </section>
 
   <section class="bloc">
@@ -245,13 +275,17 @@
   </form>
 </dialog>
 
-<dialog id="dlg-import" class="boite" aria-labelledby="import-titre">
-  <h2 id="import-titre" tabindex="-1" autofocus>Remplacer vos données ?</h2>
-  <p id="import-texte"></p>
-  <div class="pile">
-    <button type="button" class="btn principal" id="import-ok">Remplacer</button>
-    <button type="button" class="btn" id="import-non">Annuler</button>
-  </div>
+<dialog id="dlg-confirmer" class="boite" aria-labelledby="confirmer-titre">
+  <form id="form-confirmer" novalidate>
+    <h2 id="confirmer-titre" tabindex="-1" autofocus></h2>
+    <p id="confirmer-texte"></p>
+    <div class="groupe" id="confirmer-groupe-passe" hidden><label for="confirmer-passe">Votre mot de passe</label>
+      <input id="confirmer-passe" class="champ" type="password" autocomplete="current-password"></div>
+    <div class="pile">
+      <button class="btn principal" id="confirmer-ok">Confirmer</button>
+      <button type="button" class="btn" id="confirmer-non">Annuler</button>
+    </div>
+  </form>
 </dialog>
 
 <div id="toast" class="toast" role="status" hidden>
@@ -264,6 +298,7 @@
 <script src="sync.js"></script>
 <script src="notifications.js"></script>
 <script src="recettes.js"></script>
+<script src="foyer-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
