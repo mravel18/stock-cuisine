@@ -153,6 +153,7 @@ function afficherFoyer() {
   const souci = Foyer.lie && (Foyer.etat === 'refus' || Foyer.etat === 'hors-ligne' && n);
   $('foyer-alerte').hidden = !souci;
   $('foyer-alerte').textContent = souci ? $('foyer-etat').textContent : '';
+  Notifs.afficher();
 }
 
 let minuterieToast;
@@ -610,7 +611,8 @@ const changerQte = d => { fiche.qte = Math.min(99, Math.max(1, fiche.qte + d)); 
 $('qte-moins').onclick = () => changerQte(-1);
 $('qte-plus').onclick = () => changerQte(1);
 
-$('seuil').onchange = () => { donnees.reglages.seuil = Number($('seuil').value); enregistrer(); afficher(); };
+$('seuil').onchange = () => { donnees.reglages.seuil = Number($('seuil').value); enregistrer(); afficher(); Notifs.inscrire(); };
+$('btn-notif').onclick = () => Notifs.basculer();
 $('btn-ics').onclick = exporterICS;
 $('btn-export').onclick = exporterSauvegarde;
 $('btn-import').onclick = () => $('fichier-import').click();
@@ -635,7 +637,7 @@ $('form-foyer').onsubmit = async e => {
     $('foyer-erreur').hidden = false;
   } finally { bouton.disabled = false; bouton.textContent = 'Relier ce téléphone'; }
 };
-$('foyer-delier').onclick = () => { Foyer.deconnecter(); toast('Téléphone délié. Son stock actuel reste affiché.'); };
+$('foyer-delier').onclick = () => { Notifs.desactiver(); Foyer.deconnecter(); toast('Téléphone délié. Son stock actuel reste affiché.'); };
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if ($('dlg-scan').open) fermerScan(); } // libère la caméra

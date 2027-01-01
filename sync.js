@@ -192,6 +192,7 @@ const Foyer = (() => {
 
   return {
     configure, connecter, deconnecter, noter, ouvrir, nbAttente,
+    lire: (famille, id) => miroir?.[famille]?.[id],
     get lie() { return !!compte?.actif; }, get email() { return compte?.email || ''; },
     get etat() { return etat; }, get detail() { return detail; }
   };

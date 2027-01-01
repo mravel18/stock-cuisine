@@ -1,7 +1,7 @@
 'use strict';
 // Permet d'ouvrir l'appli sans réseau. En ligne, la version publiée est toujours préférée.
-const CACHE = 'stock-cuisine-v2';
-const PAGES = ['./', 'index.html', 'style.css', 'ingredients.js', 'config.js', 'sync.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const CACHE = 'stock-cuisine-v3';
+const PAGES = ['./', 'index.html', 'style.css', 'ingredients.js', 'config.js', 'sync.js', 'notifications.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const CDN = 'https://cdn.jsdelivr.net/npm/zxing-wasm@';
 
 self.addEventListener('install', e => {
@@ -43,3 +43,20 @@ async function reseauDabord(request, e) {
   const attente = new Promise(ok => setTimeout(() => ok(garde), 3000));
   return Promise.race([reseau.then(r => r.ok ? r : garde).catch(() => garde), attente]);
 }
+
+/* ---------- Notifications ---------- */
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data.json(); } catch { /* message vide : texte par défaut */ }
+  e.waitUntil(self.registration.showNotification(m.titre || 'Stock cuisine', {
+    body: m.texte || 'Un produit arrive à sa date limite.', icon: 'icon-180.png', tag: 'dlc', lang: 'fr'
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const [page] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    return page ? page.focus() : self.clients.openWindow('./');
+  })());
+});
