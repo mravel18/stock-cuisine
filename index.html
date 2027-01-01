@@ -28,6 +28,7 @@
   <div id="astuce-install" class="astuce" hidden>
     <p><strong>Installez l'appli avant de remplir votre stock.</strong> Dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». L'appli installée a son propre stock : ce que vous saisissez ici n'y apparaîtra pas.</p>
   </div>
+  <p id="foyer-alerte" class="astuce" role="status" hidden></p>
   <input type="search" id="recherche" class="champ" placeholder="Chercher un produit ou un ingrédient" aria-label="Chercher dans le stock" autocomplete="off" hidden>
   <div id="liste"></div>
 </main>
@@ -49,6 +50,24 @@
   </section>
 
   <section class="bloc">
+    <h2>Stock commun</h2>
+    <p id="foyer-aconfigurer">Pour partager le stock entre deux téléphones, complétez d'abord le fichier config.js sur GitHub.</p>
+    <div id="foyer-lie" class="pile" hidden>
+      <p id="foyer-etat" role="status"></p>
+      <button type="button" class="btn" id="foyer-delier">Délier ce téléphone</button>
+    </div>
+    <form id="form-foyer" class="pile" hidden>
+      <p>Connectez-vous avec un compte créé dans Firebase. Les produits déjà saisis ici rejoindront le stock commun.</p>
+      <div class="groupe"><label for="foyer-email">Adresse e-mail</label>
+        <input id="foyer-email" class="champ" type="email" autocomplete="username" autocapitalize="none" required></div>
+      <div class="groupe"><label for="foyer-passe">Mot de passe</label>
+        <input id="foyer-passe" class="champ" type="password" autocomplete="current-password" required></div>
+      <p class="erreur" id="foyer-erreur" role="alert" hidden></p>
+      <button class="btn principal" id="foyer-relier">Relier ce téléphone</button>
+    </form>
+  </section>
+
+  <section class="bloc">
     <h2>Calendrier</h2>
     <p>Crée un fichier .ics avec un événement par produit encore valable, et un rappel la veille à 18 h.</p>
     <button type="button" class="btn" id="btn-ics">Exporter les dates (.ics)</button>
@@ -56,7 +75,7 @@
 
   <section class="bloc">
     <h2>Sauvegarde</h2>
-    <p>Vos données ne sont que sur ce téléphone. Gardez une copie dans Fichiers ou iCloud Drive.</p>
+    <p>Gardez une copie dans Fichiers ou iCloud Drive.</p>
     <p id="derniere-sauvegarde" class="discret"></p>
     <div class="pile">
       <button type="button" class="btn" id="btn-export">Exporter une sauvegarde</button>
@@ -177,6 +196,8 @@
 </div>
 
 <script src="ingredients.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

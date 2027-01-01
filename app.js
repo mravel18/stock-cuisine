@@ -93,9 +93,66 @@ function modifier(message, action) {
   const avant = JSON.stringify(donnees);
   action();
   const ok = enregistrer();
+  const ancien = JSON.parse(avant), faits = differences(ancien, donnees), inverses = differences(donnees, ancien);
+  Foyer.noter(faits);
   afficher();
-  if (ok && message) toast(message, () => { donnees = JSON.parse(avant); enregistrer(); afficher(); });
+  // On n'annule que ce changement, pas ceux arrivés entre-temps de l'autre téléphone.
+  if (ok && message) toast(message, () => {
+    appliquerChangements(inverses); enregistrer(); Foyer.noter(inverses); afficher();
+  });
   return ok;
+}
+
+/* ---------- Partage entre téléphones ---------- */
+// Les données partagées, rangées par chemin : « stock/id » ou « memoire/code ».
+function aPlat(d) {
+  const r = {};
+  for (const { id, ...p } of d.stock) r['stock/' + id] = p;
+  for (const [code, m] of Object.entries(d.memoire)) r['memoire/' + code] = m;
+  return r;
+}
+const stable = o => JSON.stringify(Object.entries(o).sort(([a], [b]) => a < b ? -1 : 1));
+
+function differences(avant, apres) {
+  const a = aPlat(avant), b = aPlat(apres), r = {};
+  for (const c of Object.keys(b)) if (!a[c] || stable(a[c]) !== stable(b[c])) r[c] = b[c];
+  for (const c of Object.keys(a)) if (!b[c]) r[c] = null;
+  return r;
+}
+
+function appliquerChangements(changements) {
+  for (const [chemin, v] of Object.entries(changements)) {
+    const [famille, id] = chemin.split('/');
+    if (famille === 'memoire') { if (v) donnees.memoire[id] = v; else delete donnees.memoire[id]; continue; }
+    donnees.stock = donnees.stock.filter(p => p.id !== id);
+    if (v) donnees.stock.push({ id, ...v });
+  }
+}
+
+// Reçoit le contenu commun ; les réglages restent propres à chaque téléphone.
+function remplacerPartage(tout) {
+  const propre = nettoyer({ stock: Object.entries(tout.stock || {}).map(([id, p]) => ({ ...p, id })), memoire: tout.memoire });
+  if (!Object.keys(differences(donnees, propre)).length) return;
+  donnees.stock = propre.stock;
+  donnees.memoire = propre.memoire;
+  enregistrer();
+  afficher();
+}
+
+function afficherFoyer() {
+  $('foyer-aconfigurer').hidden = Foyer.configure;
+  $('form-foyer').hidden = !Foyer.configure || Foyer.lie && !/mot de passe/.test(Foyer.detail);
+  $('foyer-lie').hidden = !Foyer.lie;
+  if (!$('foyer-email').value) $('foyer-email').value = Foyer.email;
+  const n = Foyer.nbAttente();
+  const reste = n ? ` ${n} changement${n > 1 ? 's' : ''} en attente d'envoi.` : '';
+  $('foyer-etat').textContent = ({
+    ok: 'À jour avec les autres téléphones.', envoi: 'Envoi des changements…', connexion: 'Connexion…',
+    'hors-ligne': 'Hors ligne. La synchronisation reprendra toute seule.' + reste, refus: Foyer.detail + reste
+  })[Foyer.etat] || '';
+  const souci = Foyer.lie && (Foyer.etat === 'refus' || Foyer.etat === 'hors-ligne' && n);
+  $('foyer-alerte').hidden = !souci;
+  $('foyer-alerte').textContent = souci ? $('foyer-etat').textContent : '';
 }
 
 let minuterieToast;
@@ -474,7 +531,7 @@ async function lireImport(fichier) {
   try { aImporter = nettoyer(JSON.parse(await fichier.text())); }
   catch { toast('Ce fichier n\'est pas une sauvegarde de Stock cuisine.'); return; }
   const n = x => `${x} produit${x > 1 ? 's' : ''}`;
-  $('import-texte').textContent = `La sauvegarde contient ${n(aImporter.stock.length)}. Elle remplacera votre stock actuel (${n(donnees.stock.length)}).`;
+  $('import-texte').textContent = `La sauvegarde contient ${n(aImporter.stock.length)}. Elle remplacera ${Foyer.lie ? 'le stock commun, sur tous les téléphones' : 'votre stock actuel'} (${n(donnees.stock.length)}).`;
   $('dlg-import').showModal();
 }
 
@@ -565,6 +622,21 @@ $('import-ok').onclick = () => {
   montrerVue('stock');
 };
 
+$('form-foyer').onsubmit = async e => {
+  e.preventDefault();
+  const bouton = $('foyer-relier');
+  $('foyer-erreur').hidden = true;
+  bouton.disabled = true; bouton.textContent = 'Connexion…';
+  try {
+    await Foyer.connecter($('foyer-email').value.trim(), $('foyer-passe').value);
+    $('foyer-passe').value = '';
+  } catch (err) {
+    $('foyer-erreur').textContent = err instanceof TypeError ? 'Pas de connexion internet.' : err.message;
+    $('foyer-erreur').hidden = false;
+  } finally { bouton.disabled = false; bouton.textContent = 'Relier ce téléphone'; }
+};
+$('foyer-delier').onclick = () => { Foyer.deconnecter(); toast('Téléphone délié. Son stock actuel reste affiché.'); };
+
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if ($('dlg-scan').open) fermerScan(); } // libère la caméra
   else afficher(); // le nombre de jours a pu changer
@@ -573,6 +645,8 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- Démarrage ---------- */
 charger();
 afficher();
+afficherFoyer();
+Foyer.ouvrir();
 const installee = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 $('astuce-install').hidden = installee || !/iPhone|iPad/.test(navigator.userAgent);
 navigator.storage?.persist?.().catch(() => {});
