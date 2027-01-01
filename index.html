@@ -33,6 +33,15 @@
   <div id="liste"></div>
 </main>
 
+<main id="vue-recettes" class="vue" hidden>
+  <header class="entete">
+    <h1>Recettes</h1>
+    <button type="button" class="btn-texte" id="btn-recette">Ajouter</button>
+  </header>
+  <input type="search" id="recherche-recette" class="champ" placeholder="Chercher une recette ou un ingrédient" aria-label="Chercher dans les recettes" autocomplete="off" hidden>
+  <div id="liste-recettes"></div>
+</main>
+
 <main id="vue-reglages" class="vue" hidden>
   <header class="entete"><h1>Réglages</h1></header>
 
@@ -98,6 +107,10 @@
   <button type="button" id="nav-stock" aria-current="page">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M5 10h14M8.5 6v1.5M8.5 13v3"/></svg>
     Stock
+  </button>
+  <button type="button" id="nav-recettes">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 11h20M9 7.5c0-1.5 1.2-1.5 1.2-3M13.8 7.5c0-1.5 1.2-1.5 1.2-3"/></svg>
+    Recettes
   </button>
   <button type="button" id="nav-scan" class="scan">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8"/></svg>
@@ -188,6 +201,50 @@
   </form>
 </dialog>
 
+<dialog id="dlg-voir" class="plein" aria-labelledby="voir-nom">
+  <div class="lecture">
+    <header class="dlg-haut">
+      <button type="button" class="btn-texte" id="voir-fermer">Fermer</button>
+      <span></span>
+      <button type="button" class="btn-texte fin" id="voir-modifier">Modifier</button>
+    </header>
+    <div class="dlg-corps">
+      <h2 id="voir-nom" class="grand" tabindex="-1" autofocus></h2>
+      <section><h3>Ingrédients</h3><ul id="voir-ingredients" class="ingredients"></ul></section>
+      <section id="voir-bloc-preparation"><h3>Préparation</h3><p id="voir-preparation" class="preparation"></p></section>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-recette" class="plein" aria-labelledby="recette-titre">
+  <form id="form-recette" novalidate>
+    <header class="dlg-haut">
+      <button type="button" class="btn-texte" id="recette-annuler">Annuler</button>
+      <h2 id="recette-titre" tabindex="-1" autofocus>Nouvelle recette</h2>
+      <span></span>
+    </header>
+    <div class="dlg-corps">
+      <div class="groupe">
+        <label for="r-nom">Nom</label>
+        <input id="r-nom" class="champ" autocomplete="off" maxlength="120" placeholder="Ex. : gratin de courgettes" aria-describedby="e-r-nom">
+        <p class="erreur" id="e-r-nom" hidden>Donnez un nom à la recette.</p>
+      </div>
+      <div class="groupe">
+        <label for="r-ingredients">Ingrédients, un par ligne</label>
+        <textarea id="r-ingredients" class="champ" rows="7" maxlength="5000" placeholder="3 courgettes&#10;20 cl de crème liquide&#10;100 g d'emmental" aria-describedby="e-r-ingredients r-reconnus"></textarea>
+        <p class="erreur" id="e-r-ingredients" hidden>Indiquez au moins un ingrédient.</p>
+        <p class="discret" id="r-reconnus" role="status"></p>
+      </div>
+      <div class="groupe">
+        <label for="r-preparation">Préparation (facultatif)</label>
+        <textarea id="r-preparation" class="champ" rows="7" maxlength="20000"></textarea>
+      </div>
+      <button type="button" class="btn danger" id="recette-supprimer" hidden>Supprimer cette recette</button>
+    </div>
+    <footer class="dlg-bas"><button class="btn principal">Enregistrer</button></footer>
+  </form>
+</dialog>
+
 <dialog id="dlg-import" class="boite" aria-labelledby="import-titre">
   <h2 id="import-titre" tabindex="-1" autofocus>Remplacer vos données ?</h2>
   <p id="import-texte"></p>
@@ -206,6 +263,7 @@
 <script src="config.js"></script>
 <script src="sync.js"></script>
 <script src="notifications.js"></script>
+<script src="recettes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

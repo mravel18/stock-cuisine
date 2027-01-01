@@ -60,7 +60,13 @@ function nettoyer(brut) {
       image: imageSure(m.image), ingredient: texte(m.ingredient, 60), type: typeSur(m.type)
     };
   }
-  if (Array.isArray(brut.recettes)) d.recettes = brut.recettes;
+  for (const r of Array.isArray(brut.recettes) ? brut.recettes : []) {
+    if (!r || !texte(r.nom, 120) || !texte(r.ingredients, 5000)) continue;
+    let id = /^[\w-]{1,40}$/.test(r.id) ? r.id : nouvelId();
+    if (ids.has(id)) id = nouvelId();
+    ids.add(id);
+    d.recettes.push({ id, nom: texte(r.nom, 120), ingredients: texte(r.ingredients, 5000), preparation: texte(r.preparation, 20000) });
+  }
   const seuil = Number(brut.reglages?.seuil);
   if ([2, 3, 5, 7, 14].includes(seuil)) d.reglages.seuil = seuil;
   if (dateValide(brut.reglages?.sauvegarde)) d.reglages.sauvegarde = brut.reglages.sauvegarde;
@@ -104,10 +110,11 @@ function modifier(message, action) {
 }
 
 /* ---------- Partage entre téléphones ---------- */
-// Les données partagées, rangées par chemin : « stock/id » ou « memoire/code ».
+// Les données partagées, rangées par chemin : « stock/id », « recettes/id » ou « memoire/code ».
 function aPlat(d) {
   const r = {};
   for (const { id, ...p } of d.stock) r['stock/' + id] = p;
+  for (const { id, ...x } of d.recettes) r['recettes/' + id] = x;
   for (const [code, m] of Object.entries(d.memoire)) r['memoire/' + code] = m;
   return r;
 }
@@ -124,16 +131,18 @@ function appliquerChangements(changements) {
   for (const [chemin, v] of Object.entries(changements)) {
     const [famille, id] = chemin.split('/');
     if (famille === 'memoire') { if (v) donnees.memoire[id] = v; else delete donnees.memoire[id]; continue; }
-    donnees.stock = donnees.stock.filter(p => p.id !== id);
-    if (v) donnees.stock.push({ id, ...v });
+    donnees[famille] = donnees[famille].filter(x => x.id !== id);
+    if (v) donnees[famille].push({ id, ...v });
   }
 }
 
 // Reçoit le contenu commun ; les réglages restent propres à chaque téléphone.
 function remplacerPartage(tout) {
-  const propre = nettoyer({ stock: Object.entries(tout.stock || {}).map(([id, p]) => ({ ...p, id })), memoire: tout.memoire });
+  const liste = o => Object.entries(o || {}).map(([id, x]) => ({ ...x, id }));
+  const propre = nettoyer({ stock: liste(tout.stock), recettes: liste(tout.recettes), memoire: tout.memoire });
   if (!Object.keys(differences(donnees, propre)).length) return;
   donnees.stock = propre.stock;
+  donnees.recettes = propre.recettes;
   donnees.memoire = propre.memoire;
   enregistrer();
   afficher();
@@ -230,13 +239,15 @@ function afficher() {
       el('h2', { textContent: titre }), el('ul', { className: 'produits' }, ...produits.map(lignProduit))));
   }
 
+  afficherRecettes();
+
   $('seuil').value = String(reglages.seuil);
   $('derniere-sauvegarde').textContent = reglages.sauvegarde
     ? `Dernière sauvegarde : ${dateLisible(reglages.sauvegarde)}.` : 'Aucune sauvegarde pour le moment.';
 }
 
 function montrerVue(nom) {
-  for (const v of ['stock', 'reglages']) {
+  for (const v of ['stock', 'recettes', 'reglages']) {
     $('vue-' + v).hidden = v !== nom;
     if (v === nom) $('nav-' + v).setAttribute('aria-current', 'page'); else $('nav-' + v).removeAttribute('aria-current');
   }
@@ -531,8 +542,8 @@ let aImporter = null;
 async function lireImport(fichier) {
   try { aImporter = nettoyer(JSON.parse(await fichier.text())); }
   catch { toast('Ce fichier n\'est pas une sauvegarde de Stock cuisine.'); return; }
-  const n = x => `${x} produit${x > 1 ? 's' : ''}`;
-  $('import-texte').textContent = `La sauvegarde contient ${n(aImporter.stock.length)}. Elle remplacera ${Foyer.lie ? 'le stock commun, sur tous les téléphones' : 'votre stock actuel'} (${n(donnees.stock.length)}).`;
+  const s = (x, mot) => `${x} ${mot}${x > 1 ? 's' : ''}`, n = d => `${s(d.stock.length, 'produit')}, ${s(d.recettes.length, 'recette')}`;
+  $('import-texte').textContent = `La sauvegarde contient : ${n(aImporter)}. Elle remplacera ${Foyer.lie ? 'les données communes, sur tous les téléphones' : 'vos données actuelles'} (${n(donnees)}).`;
   $('dlg-import').showModal();
 }
 
@@ -572,10 +583,12 @@ function exporterICS() {
 
 /* ---------- Branchements ---------- */
 $('nav-stock').onclick = () => montrerVue('stock');
+$('nav-recettes').onclick = () => montrerVue('recettes');
 $('nav-reglages').onclick = () => montrerVue('reglages');
 $('nav-scan').onclick = () => ouvrirScan();
 $('btn-manuel').onclick = () => ouvrirProduit();
 $('recherche').oninput = afficher;
+brancherRecettes();
 
 $('scan-fermer').onclick = fermerScan;
 $('dlg-scan').oncancel = e => { e.preventDefault(); fermerScan(); };

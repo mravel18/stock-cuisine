@@ -25,7 +25,7 @@ body {
 h1, h2, p { margin: 0; }
 h1 { font-size: 32px; line-height: 1.1; letter-spacing: -.02em; }
 h2 { font-size: 17px; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 h2:focus { outline: none; }
@@ -87,6 +87,21 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .fini { flex: none; width: 60px; align-self: stretch; min-height: 60px; background: none; border: 0; display: grid; place-items: center; }
 .fini svg { width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
+/* Recettes */
+.produit.recette { padding: 14px 16px; }
+.a-finir { display: block; font-size: 14px; font-weight: 600; color: var(--bientot); overflow-wrap: anywhere; }
+textarea.champ { display: block; resize: vertical; line-height: 1.45; }
+.dlg-haut .btn-texte.fin { justify-self: end; }
+.grand { font-size: 27px; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+h3 { margin: 0 0 8px; font-size: 17px; }
+.ingredients { list-style: none; margin: 0; padding: 0; background: var(--carte); border-radius: var(--r); }
+.ingredients li { padding: 11px 16px; overflow-wrap: anywhere; }
+.ingredients li + li { border-top: 1px solid var(--trait); }
+.ingredients small { display: block; font-size: 14px; color: var(--doux); }
+.ingredients .presse small { color: var(--bientot); font-weight: 600; }
+.ingredients .present small { color: var(--accent); }
+.preparation { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .vide { text-align: center; padding: 56px 20px; }
 .vide p { color: var(--doux); margin: 8px auto 22px; max-width: 30ch; }
 .vide .btn { max-width: 280px; }
@@ -101,14 +116,14 @@ select { min-height: 44px; border: 1px solid var(--trait); border-radius: 10px; 
 
 /* Barre du bas */
 .barre {
-  position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end;
+  position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); align-items: end;
   background: var(--carte); border-top: 1px solid var(--trait);
   padding: 6px 12px calc(env(safe-area-inset-bottom) + 6px);
 }
 .barre button { background: none; border: 0; color: var(--doux); font-size: 12px; font-weight: 600; display: grid; justify-items: center; gap: 2px; min-height: 48px; align-content: center; }
 .barre svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .barre [aria-current="page"] { color: var(--accent); }
-.barre .scan { background: var(--accent); color: var(--sur-accent); border-radius: 20px; padding: 10px 26px; margin-top: -24px; min-height: 66px; font-size: 13px; }
+.barre .scan { background: var(--accent); color: var(--sur-accent); border-radius: 20px; padding: 10px 8px; margin-top: -24px; min-height: 66px; font-size: 13px; }
 
 /* Dialogues */
 dialog { border: 0; padding: 0; color: var(--encre); background: var(--fond); }
@@ -117,7 +132,7 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .boite { border-radius: 20px; padding: 22px; width: min(360px, calc(100% - 40px)); }
 .boite p { margin: 8px 0 18px; }
 
-#dlg-produit form { height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; }
+#dlg-produit form, #dlg-recette form, .lecture { height: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; }
 .dlg-haut { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(env(safe-area-inset-top) + 8px) 16px 8px; }
 .dlg-haut .btn-texte { justify-self: start; font-weight: 500; }
 .dlg-corps { flex: 1; overflow-y: auto; padding: 10px 16px 24px; display: grid; gap: 22px; align-content: start; }

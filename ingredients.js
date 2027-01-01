@@ -151,6 +151,20 @@ kiwi
 jus de fruits: jus de fruit, jus d'orange, jus de pomme
 café
 thé
+sel
+poivre
+eau
+noix de muscade: noix de muscade, muscade
+noix de coco
+beurre de cacahuète
+lait concentré
+curry
+cannelle
+vanille
+vin blanc
+vin rouge
+ail des ours
+pain burger: pain burger, pains burger, pain a burger, pains a burger
 `.trim().split('\n').map(l => {
   const [nom, mots] = l.split(':');
   return { nom: nom.trim(), mots: (mots || nom).split(',').map(m => m.trim()) };
