@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stock cuisine</title>
+<meta name="description" content="Mon stock de cuisine, trié par date de péremption.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eef3f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1917" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stock">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="vue-stock" class="vue">
+  <header class="entete">
+    <h1>Mon stock</h1>
+    <button type="button" class="btn-texte" id="btn-manuel">Ajouter à la main</button>
+  </header>
+  <p id="resume" class="resume"></p>
+  <div id="astuce-install" class="astuce" hidden>
+    <p><strong>Installez l'appli avant de remplir votre stock.</strong> Dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». L'appli installée a son propre stock : ce que vous saisissez ici n'y apparaîtra pas.</p>
+  </div>
+  <input type="search" id="recherche" class="champ" placeholder="Chercher un produit ou un ingrédient" aria-label="Chercher dans le stock" autocomplete="off" hidden>
+  <div id="liste"></div>
+</main>
+
+<main id="vue-reglages" class="vue" hidden>
+  <header class="entete"><h1>Réglages</h1></header>
+
+  <section class="bloc">
+    <h2>Alerte</h2>
+    <label class="ligne" for="seuil">Signaler un produit
+      <select id="seuil">
+        <option value="2">2 jours avant</option>
+        <option value="3">3 jours avant</option>
+        <option value="5">5 jours avant</option>
+        <option value="7">7 jours avant</option>
+        <option value="14">14 jours avant</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="bloc">
+    <h2>Calendrier</h2>
+    <p>Crée un fichier .ics avec un événement par produit encore valable, et un rappel la veille à 18 h.</p>
+    <button type="button" class="btn" id="btn-ics">Exporter les dates (.ics)</button>
+  </section>
+
+  <section class="bloc">
+    <h2>Sauvegarde</h2>
+    <p>Vos données ne sont que sur ce téléphone. Gardez une copie dans Fichiers ou iCloud Drive.</p>
+    <p id="derniere-sauvegarde" class="discret"></p>
+    <div class="pile">
+      <button type="button" class="btn" id="btn-export">Exporter une sauvegarde</button>
+      <button type="button" class="btn" id="btn-import">Importer une sauvegarde</button>
+    </div>
+    <input type="file" id="fichier-import" accept=".json,application/json" hidden>
+  </section>
+
+  <p class="discret credits">Produits fournis par <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base ouverte sous licence ODbL. Seul le numéro du code-barres lui est envoyé.</p>
+</main>
+
+<nav class="barre" aria-label="Navigation">
+  <button type="button" id="nav-stock" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M5 10h14M8.5 6v1.5M8.5 13v3"/></svg>
+    Stock
+  </button>
+  <button type="button" id="nav-scan" class="scan">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8"/></svg>
+    Scanner
+  </button>
+  <button type="button" id="nav-reglages">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>
+    Réglages
+  </button>
+</nav>
+
+<dialog id="dlg-scan" class="plein scan-dlg" aria-labelledby="scan-titre">
+  <video id="video" playsinline muted autoplay></video>
+  <div class="scan-haut">
+    <h2 id="scan-titre" tabindex="-1" autofocus>Scanner un produit</h2>
+    <button type="button" class="btn-voile" id="scan-fermer">Fermer</button>
+  </div>
+  <div class="viseur" aria-hidden="true"></div>
+  <div class="scan-bas">
+    <p id="scan-message" role="status"></p>
+    <form id="form-code" class="code-main" novalidate>
+      <input id="code-saisi" class="champ" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Ou tapez le numéro" aria-label="Numéro du code-barres">
+      <button class="btn-voile">Valider</button>
+    </form>
+    <div class="scan-actions">
+      <button type="button" class="btn-voile" id="scan-lampe" aria-pressed="false" hidden>Lampe</button>
+      <button type="button" class="btn-voile" id="scan-manuel">Pas de code-barres</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-produit" class="plein" aria-labelledby="produit-titre">
+  <form id="form-produit" novalidate>
+    <header class="dlg-haut">
+      <button type="button" class="btn-texte" id="produit-annuler">Annuler</button>
+      <h2 id="produit-titre" tabindex="-1" autofocus>Nouveau produit</h2>
+      <span></span>
+    </header>
+    <div class="dlg-corps">
+      <p id="produit-info" class="info" role="status" hidden></p>
+      <div class="produit-id">
+        <img id="produit-image" alt="" hidden>
+        <div class="groupe">
+          <label for="f-nom">Produit</label>
+          <input id="f-nom" class="champ" autocomplete="off" autocapitalize="sentences" maxlength="120" aria-describedby="e-nom">
+          <p class="erreur" id="e-nom" hidden>Indiquez le nom du produit.</p>
+        </div>
+      </div>
+
+      <div class="groupe">
+        <span class="etiquette" id="l-type">Type de date</span>
+        <div class="segments" role="radiogroup" aria-labelledby="l-type">
+          <label><input type="radio" name="type" value="DLC"><span>DLC</span></label>
+          <label><input type="radio" name="type" value="DDM"><span>DDM</span></label>
+        </div>
+        <p class="discret" id="aide-type"></p>
+      </div>
+
+      <div class="groupe">
+        <label for="f-date">Date</label>
+        <input type="date" id="f-date" class="champ" aria-describedby="e-date">
+        <p class="erreur" id="e-date" hidden>Choisissez une date.</p>
+        <div class="puces" id="puces-date" aria-label="Dates rapides"></div>
+      </div>
+
+      <div class="groupe">
+        <label for="f-ingredient">Ingrédient générique</label>
+        <input id="f-ingredient" class="champ" autocomplete="off" autocapitalize="none" maxlength="60" placeholder="Ex. : yaourt, tomate, lentilles" aria-describedby="e-ingredient">
+        <p class="erreur" id="e-ingredient" hidden>Indiquez l'ingrédient : il servira à trouver les recettes.</p>
+        <div class="puces" id="puces-ingredient" aria-label="Ingrédients suggérés"></div>
+      </div>
+
+      <div class="groupe ligne">
+        <span class="etiquette" id="l-qte">Nombre</span>
+        <div class="compteur" role="group" aria-labelledby="l-qte">
+          <button type="button" id="qte-moins" aria-label="Un de moins">−</button>
+          <output id="qte">1</output>
+          <button type="button" id="qte-plus" aria-label="Un de plus">+</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn danger" id="produit-supprimer" hidden>Supprimer ce produit</button>
+    </div>
+    <footer class="dlg-bas">
+      <button type="button" class="btn" id="produit-suivant">Enregistrer et scanner</button>
+      <button class="btn principal" id="produit-ok">Enregistrer</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="dlg-import" class="boite" aria-labelledby="import-titre">
+  <h2 id="import-titre" tabindex="-1" autofocus>Remplacer vos données ?</h2>
+  <p id="import-texte"></p>
+  <div class="pile">
+    <button type="button" class="btn principal" id="import-ok">Remplacer</button>
+    <button type="button" class="btn" id="import-non">Annuler</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden>
+  <span id="toast-texte"></span>
+  <button type="button" id="toast-annuler">Annuler</button>
+</div>
+
+<script src="ingredients.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
